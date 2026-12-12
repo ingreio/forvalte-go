@@ -5,7 +5,7 @@ Zero-dependency (stdlib only) Go client for the Forvalte billing API.
 ## Install
 
 ```sh
-go get github.com/ingreio/forvalte-go@v0.1.0
+go get github.com/ingreio/forvalte-go@v1.0.0
 ```
 
 Go modules are git-native; no registry is involved.
