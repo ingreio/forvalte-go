@@ -141,6 +141,18 @@ type RevokedLicense struct {
 	Revoked bool   `json:"revoked"`
 }
 
+// IdentifyRequest updates optional customer metadata. Nil fields preserve the
+// stored value; pointers to "" clear it.
+type IdentifyRequest struct {
+	Name  *string `json:"name,omitempty"`
+	Email *string `json:"email,omitempty"`
+}
+
+// IdentifiedCustomer is returned by Identify.
+type IdentifiedCustomer struct {
+	ID string `json:"id"`
+}
+
 // Offerings lists the offerings of the app that owns the API key.
 func (c *Client) Offerings(ctx context.Context) ([]Offering, error) {
 	out, err := call[struct{ Offerings []Offering }](ctx, c, http.MethodGet, "/v1/offerings", nil, "", true)
@@ -148,6 +160,11 @@ func (c *Client) Offerings(ctx context.Context) ([]Offering, error) {
 		return nil, err
 	}
 	return out.Offerings, nil
+}
+
+// Identify registers or updates optional metadata for customerID without an Idempotency-Key.
+func (c *Client) Identify(ctx context.Context, customerID string, req IdentifyRequest) (*IdentifiedCustomer, error) {
+	return call[IdentifiedCustomer](ctx, c, http.MethodPut, customerPath(customerID, ""), req, "", true)
 }
 
 // CreateCheckout returns a Stripe or PayPal Checkout link for customerID.
@@ -200,7 +217,7 @@ func call[T any](ctx context.Context, c *Client, method, path string, body any, 
 		if c.userToken != "" {
 			req.Header.Set("X-Forvalte-User-Token", c.userToken)
 		}
-		if method != http.MethodGet { // every authenticated write carries an Idempotency-Key
+		if method != http.MethodGet && (method != http.MethodPut || idem != "") { // non-PUT authenticated writes carry an Idempotency-Key
 			if idem == "" {
 				b := make([]byte, 16)
 				_, _ = rand.Read(b)

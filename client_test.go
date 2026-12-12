@@ -141,6 +141,37 @@ func TestDirectLicenseMethods(t *testing.T) {
 	check("DELETE", "/v1/licenses/lic%2F1", "")
 }
 
+func TestIdentify(t *testing.T) {
+	ctx := context.Background()
+	var got seen
+
+	c := server(t, 200, `{"id":"cust/1"}`, &got)
+	c.apiKey, c.userToken = "fvt_sec_test", ""
+	res, err := c.Identify(ctx, "cust/1", IdentifyRequest{})
+	if err != nil || res.ID != "cust/1" {
+		t.Fatalf("identify empty: %+v %v", res, err)
+	}
+	if got.method != "PUT" || got.path != "/v1/customers/cust%2F1" || got.auth != "Bearer fvt_sec_test" || got.user != "" || got.idem != "" || got.body != `{}` {
+		t.Fatalf("identify empty request: %+v", got)
+	}
+
+	name, empty, email := "Ada", "", "ada@example.test"
+	c = server(t, 200, `{"id":"cust/1"}`, &got)
+	if _, err := c.Identify(ctx, "cust/1", IdentifyRequest{Name: &name}); err != nil {
+		t.Fatal(err)
+	}
+	if got.auth != "Bearer fvt_pub_test" || got.user != "user.jwt" || got.idem != "" || got.body != `{"name":"Ada"}` {
+		t.Fatalf("identify name request: %+v", got)
+	}
+
+	if _, err := c.Identify(ctx, "cust/1", IdentifyRequest{Name: &empty, Email: &email}); err != nil {
+		t.Fatal(err)
+	}
+	if got.body != `{"name":"","email":"ada@example.test"}` || got.idem != "" {
+		t.Fatalf("identify clear request: %+v", got)
+	}
+}
+
 func TestAPIErrors(t *testing.T) {
 	var got seen
 	cases := []struct {

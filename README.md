@@ -5,7 +5,7 @@ Zero-dependency (stdlib only) Go client for the Forvalte billing API.
 ## Install
 
 ```sh
-go get github.com/ingreio/forvalte-go@v1.0.0
+go get github.com/ingreio/forvalte-go@v1.1.0
 ```
 
 Go modules are git-native; no registry is involved.
@@ -18,6 +18,8 @@ c := forvalte.NewClient("https://api.forvalte.com", "fvt_sec_...")
 u := forvalte.NewClient(base, "fvt_pub_...", forvalte.WithUserToken(userJWT), forvalte.WithTimeout(10*time.Second))
 
 offerings, err := c.Offerings(ctx)
+name, email := "Ada Lovelace", "ada@example.com"
+customer, err := c.Identify(ctx, customerID, forvalte.IdentifyRequest{Name: &name, Email: &email})
 link, err := c.CreateCheckout(ctx, customerID, forvalte.CheckoutRequest{OfferingID: "team_monthly", Quantity: 3})
 portal, err := c.CreatePortal(ctx, customerID)
 ent, err := c.GetEntitlement(ctx, customerID)
@@ -27,8 +29,11 @@ lic, err := c.ExchangeLicense(ctx, "my-app", forvalte.ExchangeLicenseRequest{
 ```
 
 The app is the one the API key belongs to; only the public license routes take
-an app ID. Writes send an `Idempotency-Key`: a random one, or
-`CheckoutRequest.IdempotencyKey` when you set it to retry the same checkout.
+an app ID. `Identify` calls `PUT /v1/customers/{customerId}` with no
+`Idempotency-Key` required: `nil` fields preserve existing metadata and a
+pointer to `""` clears a field. Other writes send an `Idempotency-Key`: a
+random one, or `CheckoutRequest.IdempotencyKey` when you set it to retry the
+same checkout.
 
 Refusals are `*forvalte.APIError` with `Status`, `Code`, `Message`, `RequestID`
 and `NextAction`. `Retryable()` is true for network errors, 503 and
