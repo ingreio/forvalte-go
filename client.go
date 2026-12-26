@@ -91,7 +91,7 @@ type Entitlement struct {
 	Subscriptions []json.RawMessage `json:"subscriptions"`
 }
 
-// CheckoutRequest starts Stripe or PayPal Checkout. IdempotencyKey is generated when empty;
+// CheckoutRequest starts Stripe, PayPal, Polar, Paddle or Square Checkout. IdempotencyKey is generated when empty;
 // set it to retry the same logical write.
 type CheckoutRequest struct {
 	OfferingID     string `json:"offeringId"`
@@ -167,7 +167,7 @@ func (c *Client) Identify(ctx context.Context, customerID string, req IdentifyRe
 	return call[IdentifiedCustomer](ctx, c, http.MethodPut, customerPath(customerID, ""), req, "", true)
 }
 
-// CreateCheckout returns a Stripe or PayPal Checkout link for customerID.
+// CreateCheckout returns a Stripe, PayPal, Polar, Paddle or Square Checkout link for customerID.
 func (c *Client) CreateCheckout(ctx context.Context, customerID string, req CheckoutRequest) (*Link, error) {
 	return call[Link](ctx, c, http.MethodPost, customerPath(customerID, "/checkout"), req, req.IdempotencyKey, true)
 }

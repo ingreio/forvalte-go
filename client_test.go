@@ -58,6 +58,14 @@ func TestClientMethods(t *testing.T) {
 		t.Fatalf("paypal checkout request: %+v", got)
 	}
 
+	for _, p := range []string{"polar", "paddle", "square"} {
+		c = server(t, 200, `{"provider":"`+p+`","url":"https://`+p+`.example.test/checkout"}`, &got)
+		l, err := c.CreateCheckout(ctx, "cust/1", CheckoutRequest{OfferingID: "team_monthly", Quantity: 2, Provider: p, IdempotencyKey: "k-" + p})
+		if err != nil || l.Provider != p || got.body != `{"offeringId":"team_monthly","quantity":2,"provider":"`+p+`"}` {
+			t.Fatalf("%s checkout: %+v %v %+v", p, l, err, got)
+		}
+	}
+
 	c = server(t, 200, `{"provider":"stripe","url":"https://portal.example.test/x"}`, &got)
 	if _, err := c.CreatePortal(ctx, "cust1"); err != nil {
 		t.Fatal(err)
